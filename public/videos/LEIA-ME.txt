@@ -1,0 +1,3 @@
+Coloque aqui os vídeos de depoimento (.mp4, de preferência na vertical 9:16, até ~30 MB cada).
+Eles aparecem sozinhos na aba "Em vídeo". Para nome e legenda, preencha data/videos.json.
+Capa opcional: uma imagem com o mesmo nome do vídeo (ex.: maria.mp4 + maria.jpg).

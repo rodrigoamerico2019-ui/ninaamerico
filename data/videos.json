@@ -1,0 +1,7 @@
+{
+  "_leia": "Depoimentos em vídeo. Jeito 1: coloque o arquivo .mp4 na pasta public/videos (ele aparece sozinho). Jeito 2: vídeo no YouTube (pode ser 'Não listado'): adicione um item com o link. Use nome, sobre e capa para deixar bonito. Só publique com autorização por escrito da pessoa.",
+  "videos": [
+    { "_exemplo": "apague esta linha e preencha", "arquivo": "/videos/nome-do-arquivo.mp4", "nome": "Primeiro nome ou iniciais", "sobre": "Terapia individual", "capa": "" },
+    { "_exemplo": "apague esta linha e preencha", "youtube": "https://youtube.com/shorts/XXXXXXXXXXX", "nome": "Iniciais", "sobre": "Atendimento online", "horizontal": false }
+  ]
+}

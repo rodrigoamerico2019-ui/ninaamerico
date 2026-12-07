@@ -2,7 +2,7 @@
 // Serve /public e a API da NAI (questionário → teia → conversa com limite grátis).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,8 @@ setInterval(() => {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp',
-  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
+  '.jpeg': 'image/jpeg', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime' };
 
 function json(res, status, obj) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -49,8 +50,34 @@ function configPublica() {
     mensagens_gratis: c.mensagens_gratis, depoimentos_ilustrativos: c.depoimentos_ilustrativos, ia: IA_ON };
 }
 
+// Depoimentos em vídeo: itens de data/videos.json (ignora os exemplos) + arquivos soltos em public/videos/
+function listarVideos() {
+  const pasta = join(PUBLIC, 'videos');
+  const VIDEO = /\.(mp4|webm|mov|m4v)$/i, IMG = ['.jpg', '.jpeg', '.png', '.webp'];
+  let lista = [];
+  try {
+    const d = JSON.parse(readFileSync(join(RAIZ, 'data', 'videos.json'), 'utf8'));
+    lista = (Array.isArray(d) ? d : d.videos || []).filter(v => v && !v._exemplo && (v.arquivo || v.youtube));
+  } catch {}
+  const arquivos = existsSync(pasta) ? readdirSync(pasta) : [];
+  const usados = new Set(lista.map(v => String(v.arquivo || '').split('/').pop()));
+  for (const f of arquivos.filter(f => VIDEO.test(f)).sort()) {
+    if (usados.has(f)) continue;
+    lista.push({ arquivo: '/videos/' + encodeURIComponent(f), nome: '', sobre: '' });
+  }
+  // capa automática: imagem com o mesmo nome do vídeo
+  for (const v of lista) {
+    if (v.capa || !v.arquivo) continue;
+    const base = decodeURIComponent(String(v.arquivo).split('/').pop()).replace(/\.[^.]+$/, '');
+    const img = IMG.map(e => base + e).find(n => arquivos.includes(n));
+    if (img) v.capa = '/videos/' + encodeURIComponent(img);
+  }
+  return lista;
+}
+
 async function api(req, res, url) {
   if (url.pathname === '/api/config' && req.method === 'GET') return json(res, 200, configPublica());
+  if (url.pathname === '/api/videos' && req.method === 'GET') return json(res, 200, listarVideos());
 
   // 1) Questionário respondido → monta a teia e abre a sessão
   if (url.pathname === '/api/nai/teia' && req.method === 'POST') {
@@ -122,10 +149,26 @@ async function estatico(req, res, url) {
   if (!arq.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   const alvo = existsSync(arq) ? arq : (extname(p) ? null : join(PUBLIC, 'index.html'));
   if (!alvo) { res.writeHead(404); return res.end('Não encontrado'); }
-  const ext = extname(alvo);
+  const ext = extname(alvo).toLowerCase();
+  if (statSync(alvo).isDirectory()) { res.writeHead(404); return res.end(); }
+  if (MIME[ext]?.startsWith('video/')) return enviarVideo(req, res, alvo, MIME[ext]);
   res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream',
     'cache-control': ['.html', '.css', '.js', '.mjs', '.json'].includes(ext) ? 'no-cache' : 'public, max-age=604800' });
   res.end(await readFile(alvo));
+}
+
+// vídeo com suporte a Range (o Safari/iPhone só toca assim)
+function enviarVideo(req, res, arq, tipo) {
+  const tam = statSync(arq).size;
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  const base = { 'content-type': tipo, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=604800' };
+  if (!m) { res.writeHead(200, { ...base, 'content-length': tam }); return createReadStream(arq).pipe(res); }
+  let ini = m[1] ? +m[1] : tam - +m[2], fim = m[1] && m[2] ? +m[2] : tam - 1;
+  if (!m[1]) fim = tam - 1;
+  if (ini >= tam || ini > fim) { res.writeHead(416, { 'content-range': `bytes */${tam}` }); return res.end(); }
+  fim = Math.min(fim, tam - 1);
+  res.writeHead(206, { ...base, 'content-range': `bytes ${ini}-${fim}/${tam}`, 'content-length': fim - ini + 1 });
+  createReadStream(arq, { start: ini, end: fim }).pipe(res);
 }
 
 http.createServer(async (req, res) => {

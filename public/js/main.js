@@ -64,29 +64,59 @@ DEPOIMENTOS.forEach((d, i) => {
   const c = document.createElement('article');
   c.className = 'dep';
   c.innerHTML = `<p>${d.t}</p><footer><span class="ini">${d.n[0]}</span><span><b>${d.n}</b><small>${d.s}</small></span></footer>`;
-  c.addEventListener('click', () => irPara(i));
+  c.addEventListener('click', () => { if (!arrastou) irPara(i); });
   palco.appendChild(c);
   const p = document.createElement('i'); p.addEventListener('click', () => irPara(i)); pontos.appendChild(p);
 });
-let atual = 0, timer;
-function irPara(i) {
-  const n = DEPOIMENTOS.length; atual = (i + n) % n;
+let atual = 0, timer, arrastou = false;
+// desenha o carrossel numa posição (pode ser fracionada durante o arraste)
+function posicionar(pos) {
+  const n = DEPOIMENTOS.length;
   [...palco.children].forEach((c, k) => {
-    let d = k - atual; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+    let d = k - pos; d = ((d % n) + n) % n; if (d > n / 2) d -= n;
     const a = Math.abs(d);
     c.style.transform = `translateX(${d * 62}%) translateZ(${-a * 220}px) rotateY(${-d * 28}deg)`;
     c.style.opacity = a > 2 ? 0 : 1 - a * .3;
-    c.style.filter = a ? `blur(${a * 1.2}px)` : 'none';
-    c.style.zIndex = 10 - a;
+    c.style.filter = a > .05 ? `blur(${a * 1.2}px)` : 'none';
+    c.style.zIndex = Math.round(10 - a);
     c.style.pointerEvents = a > 1 ? 'none' : 'auto';
   });
+}
+function irPara(i) {
+  const n = DEPOIMENTOS.length; atual = ((Math.round(i) % n) + n) % n;
+  posicionar(atual);
   [...pontos.children].forEach((p, k) => p.classList.toggle('on', k === atual));
   clearInterval(timer); if (!reduz) timer = setInterval(() => irPara(atual + 1), 6500);
 }
 document.getElementById('depAnt').onclick = () => irPara(atual - 1);
 document.getElementById('depProx').onclick = () => irPara(atual + 1);
-let tx = 0; palco.addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
-palco.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 40) irPara(atual + (d < 0 ? 1 : -1)); });
+
+// clicar e arrastar para o lado (mouse) ou deslizar (dedo): os cartões acompanham o movimento
+let inicioX = null, base = 0;
+palco.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  inicioX = e.clientX; base = atual; arrastou = false;
+  clearInterval(timer);
+  palco.classList.add('arrastando');
+  palco.setPointerCapture(e.pointerId);
+});
+palco.addEventListener('pointermove', e => {
+  if (inicioX === null) return;
+  const dx = e.clientX - inicioX;
+  if (Math.abs(dx) > 6) arrastou = true;
+  posicionar(base - dx / (palco.clientWidth * .42));
+});
+const soltar = e => {
+  if (inicioX === null) return;
+  const dx = e.clientX - inicioX; inicioX = null;
+  palco.classList.remove('arrastando');
+  const passos = dx / (palco.clientWidth * .42);
+  irPara(Math.abs(dx) > 40 ? base - (Math.abs(passos) < 1 ? Math.sign(passos) : Math.round(passos)) : base);
+  setTimeout(() => arrastou = false, 0);
+};
+palco.addEventListener('pointerup', soltar);
+palco.addEventListener('pointercancel', soltar);
+palco.addEventListener('dragstart', e => e.preventDefault());
 irPara(0);
 
 /* ================= 3D ================= */
@@ -230,3 +260,83 @@ if (teia) cena(teia, (scene, camera, mouse) => {
     gP.attributes.position.needsUpdate = true;
   };
 });
+
+/* ---------- abas: Escritos / Em vídeo ---------- */
+const abas = { escritos: [document.getElementById('abaEscritos'), document.getElementById('painelEscritos')],
+               videos: [document.getElementById('abaVideos'), document.getElementById('painelVideos')] };
+function abrirAba(qual) {
+  for (const [k, [aba, painel]] of Object.entries(abas)) {
+    const on = k === qual;
+    aba.classList.toggle('on', on); aba.setAttribute('aria-selected', on); painel.hidden = !on;
+  }
+  if (qual === 'videos') { clearInterval(timer); carregarVideos(); } else irPara(atual);
+}
+abas.escritos[0].onclick = () => abrirAba('escritos');
+abas.videos[0].onclick = () => abrirAba('videos');
+
+/* ---------- depoimentos em vídeo ---------- */
+// Os vídeos vêm de /api/videos: arquivos em public/videos/ + a lista em data/videos.json (com nomes e links do YouTube)
+const trilho = document.getElementById('videosTrilho');
+const ytId = (u) => (String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+let videosCarregados = false;
+async function carregarVideos() {
+  if (videosCarregados) return; videosCarregados = true;
+  let lista = [];
+  try { lista = await fetch('/api/videos').then(r => r.json()); } catch {}
+  if (!lista.length) {
+    trilho.classList.add('poucos');
+    trilho.innerHTML = `<div class="vcard vazio"><div><img src="/img/monograma.png" alt=""><p>Em breve, histórias contadas por quem viveu o processo.</p><small>Depoimentos em vídeo, com autorização</small></div></div>`;
+    return;
+  }
+  if (lista.length <= 3) trilho.classList.add('poucos');
+  document.getElementById('dicaVideos').hidden = false;
+  trilho.innerHTML = '';
+  lista.forEach(v => {
+    const yt = v.youtube && ytId(v.youtube);
+    const capa = v.capa || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : '');
+    const c = document.createElement('button');
+    c.className = 'vcard'; c.type = 'button';
+    c.setAttribute('aria-label', `Assistir depoimento${v.nome ? ' de ' + v.nome : ''}`);
+    c.innerHTML = (capa ? `<img src="${capa}" alt="" loading="lazy"${yt && !v.capa ? ' class="yt"' : ''}>`
+                        : `<video src="${v.arquivo}#t=0.5" preload="metadata" muted playsinline></video>`)
+      + `<span class="play"></span><span class="info"><b></b><small></small></span>`;
+    c.querySelector('b').textContent = v.nome || '';
+    c.querySelector('small').textContent = v.sobre || '';
+    c.addEventListener('click', () => { if (!trilhoArrastou) abrirVideo(v, yt); });
+    trilho.appendChild(c);
+  });
+}
+// arrastar o trilho de vídeos com o mouse
+let tInicio = null, tScroll = 0, trilhoArrastou = false;
+trilho.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return; // no celular o próprio dedo já rola
+  tInicio = e.clientX; tScroll = trilho.scrollLeft; trilhoArrastou = false;
+});
+addEventListener('pointermove', e => {
+  if (tInicio === null) return;
+  const dx = e.clientX - tInicio;
+  if (Math.abs(dx) > 6) { trilhoArrastou = true; trilho.classList.add('arrastando'); }
+  trilho.scrollLeft = tScroll - dx;
+});
+addEventListener('pointerup', () => {
+  if (tInicio === null) return; tInicio = null;
+  trilho.classList.remove('arrastando');
+  setTimeout(() => trilhoArrastou = false, 0);
+});
+trilho.addEventListener('dragstart', e => e.preventDefault());
+
+const vModal = document.getElementById('videoModal'), vCaixa = document.getElementById('videoCaixa');
+function abrirVideo(v, yt) {
+  vCaixa.querySelectorAll('video,iframe').forEach(x => x.remove());
+  vCaixa.classList.toggle('horizontal', !!v.horizontal);
+  const el = yt ? Object.assign(document.createElement('iframe'), {
+      src: `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1`,
+      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, title: v.nome || 'Depoimento' })
+    : Object.assign(document.createElement('video'), { src: v.arquivo, controls: true, autoplay: true, playsInline: true });
+  vCaixa.appendChild(el);
+  vModal.hidden = false; document.body.style.overflow = 'hidden';
+}
+function fecharVideo() { vCaixa.querySelectorAll('video,iframe').forEach(x => x.remove()); vModal.hidden = true; document.body.style.overflow = ''; }
+document.getElementById('fecharVideo').onclick = fecharVideo;
+vModal.addEventListener('click', e => { if (e.target === vModal) fecharVideo(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !vModal.hidden) fecharVideo(); });

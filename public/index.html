@@ -183,15 +183,33 @@
     <h2>Histórias que <em>se transformaram</em></h2>
     <p class="selo-ilustrativo" id="seloIlustrativo" hidden>Depoimentos ilustrativos — em breve, relatos reais de pacientes (com autorização).</p>
   </div>
-  <div class="carrossel revela" id="carrossel">
-    <div class="palco" id="palco"></div>
-    <div class="carrossel-ctrl">
-      <button id="depAnt" aria-label="Depoimento anterior">‹</button>
-      <div class="pontos" id="depPontos"></div>
-      <button id="depProx" aria-label="Próximo depoimento">›</button>
+  <div class="abas revela" role="tablist" aria-label="Tipo de depoimento">
+    <button role="tab" class="on" aria-selected="true" aria-controls="painelEscritos" id="abaEscritos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg> Escritos</button>
+    <button role="tab" aria-selected="false" aria-controls="painelVideos" id="abaVideos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg> Em vídeo</button>
+  </div>
+  <div class="painel" id="painelEscritos" role="tabpanel" aria-labelledby="abaEscritos">
+    <div class="carrossel revela" id="carrossel">
+      <div class="palco" id="palco"></div>
+      <p class="arraste-dica">Clique e arraste para o lado para ver mais</p>
+      <div class="carrossel-ctrl">
+        <button id="depAnt" aria-label="Depoimento anterior">‹</button>
+        <div class="pontos" id="depPontos"></div>
+        <button id="depProx" aria-label="Próximo depoimento">›</button>
+      </div>
     </div>
   </div>
+  <div class="painel" id="painelVideos" role="tabpanel" aria-labelledby="abaVideos" hidden>
+    <div class="videos-trilho" id="videosTrilho"></div>
+    <p class="arraste-dica" id="dicaVideos" hidden>Clique e arraste para o lado · toque no vídeo para assistir</p>
+  </div>
 </section>
+
+<div class="video-modal" id="videoModal" role="dialog" aria-modal="true" aria-label="Depoimento em vídeo" hidden>
+  <button class="fechar" id="fecharVideo" aria-label="Fechar">×</button>
+  <div class="caixa" id="videoCaixa"></div>
+</div>
 
 <!-- ============ CONTATO ============ -->
 <section class="secao contato" id="contato">
