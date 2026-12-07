@@ -1,0 +1,17 @@
+{
+  "name": "nina-americo-site",
+  "version": "1.0.0",
+  "description": "Site de Nina Américo — terapeuta e psicanalista — com a NAI (IA de acolhimento emocional).",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

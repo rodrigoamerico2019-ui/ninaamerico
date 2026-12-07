@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: ninaamerico
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NAI_MODEL
+        value: claude-opus-5-5
