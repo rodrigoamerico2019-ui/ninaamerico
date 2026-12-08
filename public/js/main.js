@@ -56,19 +56,20 @@ document.getElementById('formContato').addEventListener('submit', e => {
 });
 
 /* ---------- depoimentos (carrossel 3D) ---------- */
-// ATENÇÃO: textos ilustrativos. Troque por relatos reais, com autorização por escrito de cada paciente.
+// Depoimentos reais, enviados por pacientes à Nina (Instagram e WhatsApp). Nomes omitidos por sigilo.
+// Só pequenas correções de digitação; o restante é como a pessoa escreveu.
 const DEPOIMENTOS = [
-  { t: 'Cheguei achando que o problema era sempre o outro. Com a Nina entendi o que eu repetia em todas as minhas relações. Hoje escolho com outros olhos.', n: 'M. A.', s: 'Terapia individual · 8 meses' },
-  { t: 'A ansiedade tomava meus dias. Encontrei um espaço onde podia falar sem medo de ser julgada. Aos poucos, o peito foi aliviando.', n: 'C. R.', s: 'Atendimento online' },
-  { t: 'Eu carregava uma culpa que nem era minha. A escuta da Nina me ajudou a colocar cada coisa no seu lugar.', n: 'P. S.', s: 'Psicanálise' },
-  { t: 'Depois do término eu não me reconhecia. Saí do processo mais inteira, sabendo o que quero e o que não aceito mais.', n: 'J. L.', s: 'Relacionamentos' },
-  { t: 'Testei a NAI por curiosidade e me assustei com como ela ligou coisas que eu nunca tinha ligado. Foi o empurrão para começar a terapia.', n: 'R. M.', s: 'Conheceu pela NAI' },
+  { t: 'Oi Nina, tô passando pra te agradecer pela nossa conversa hoje. Nossa, saí daí até tonta, foi tão libertador te ouvir! Você conseguiu me trazer clareza para coisas antigas que eu nunca tinha entendido. Obrigado, que Deus te abençoe sempre.', n: 'Paciente', s: 'Mensagem enviada no Instagram' },
+  { t: 'Nina querida! Já faz 4 anos que você já cuidava de mim e não sabia, kkkkk. Sempre amei te ouvir, ouvir suas verdades. E agora ter você como minha terapeuta e psicanalista é um sonho, só você me entende. Te agradeço por tudo de hoje e de sempre.', n: 'Paciente', s: 'Mensagem enviada no Instagram' },
+  { t: 'Nina, vim trabalhar até mais animada hoje. Muito obrigada!', n: 'Paciente', s: 'Mensagem enviada no WhatsApp' },
+  { t: 'Oi Nina, como você está? Eu estou muito melhor. Começamos bem, mas agora tenho entendido tanta coisa. Tudo que você me disse fez total sentido, estou tão feliz…', n: 'Paciente', s: 'Mensagem enviada no WhatsApp' },
+  { t: 'Nina, está sendo muito bom falar com você. Estou até com medo de quando as sessões terminarem, kkkk. Acho que vou ter que manter, porque não me vejo mais sem!', n: 'Paciente', s: 'Mensagem enviada no WhatsApp' },
 ];
 const palco = document.getElementById('palco'), pontos = document.getElementById('depPontos');
 DEPOIMENTOS.forEach((d, i) => {
   const c = document.createElement('article');
   c.className = 'dep';
-  c.innerHTML = `<p>${d.t}</p><footer><span class="ini">${d.n[0]}</span><span><b>${d.n}</b><small>${d.s}</small></span></footer>`;
+  c.innerHTML = `<p>${d.t}</p><footer><span class="ini">♥</span><span><b>${d.n}</b><small>${d.s}</small></span></footer>`;
   c.addEventListener('click', () => { if (!arrastou) irPara(i); });
   palco.appendChild(c);
   const p = document.createElement('i'); p.addEventListener('click', () => irPara(i)); pontos.appendChild(p);

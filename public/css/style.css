@@ -124,6 +124,7 @@ em{font-style:italic;color:var(--terracota)}
 .aviso{font-size:.78rem;opacity:.6;margin-top:1.2rem}
 
 /* depoimentos — carrossel 3D */
+.selo-ilustrativo[hidden]{display:none}
 .selo-ilustrativo{display:inline-block;font-size:.75rem;background:var(--creme-2);border:1px dashed var(--ouro-esc);color:var(--texto-sua);padding:.35rem .9rem;border-radius:999px;margin-top:-.4rem}
 .carrossel{max-width:1100px;margin:0 auto}
 .palco{position:relative;height:400px;perspective:1400px;transform-style:preserve-3d;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -323,7 +324,9 @@ em{font-style:italic;color:var(--terracota)}
 @media (max-width:600px){
   .pilares,.servicos,.opcoes{grid-template-columns:1fr}
   .proposito{grid-template-columns:1fr}.proposito>div+div{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.25);padding-top:1.2rem}
-  .palco{height:440px}
+  .palco{height:420px}
+  .dep{padding:2.2rem 1.6rem 1.6rem}
+  .dep p{font-size:1.02rem;margin-bottom:1rem}
   .sobre-mono{width:110px;right:-10px;bottom:-20px}
   .nai-janela{height:100%;border-radius:20px}
   .nai-modal{padding:.4rem}
