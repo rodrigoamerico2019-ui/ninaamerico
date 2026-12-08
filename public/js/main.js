@@ -11,7 +11,10 @@ fetch('/api/config').then(r => r.json()).then(c => {
   document.querySelectorAll('[data-whats]').forEach(a => { a.href = linkWhats(); a.target = '_blank'; a.rel = 'noopener'; });
   const n = String(c.whatsapp || '').replace(/^55/, '');
   if (n.length >= 10) document.getElementById('whatsNumero').textContent = `(${n.slice(0, 2)}) ${n.slice(2, -4)}-${n.slice(-4)}`;
-  if (c.instagram) document.getElementById('linkInsta').href = c.instagram;
+  if (c.instagram) {
+    const ig = document.getElementById('linkInsta'), user = (c.instagram.match(/instagram\.com\/([^/?#]+)/) || [])[1];
+    ig.href = c.instagram; if (user) ig.textContent = 'Instagram @' + user;
+  }
   if (c.email) { const e = document.getElementById('linkEmail'); e.href = 'mailto:' + c.email; e.textContent = c.email; }
   if (c.link_trilumen) document.getElementById('linkTrilumen').href = c.link_trilumen;
   if (c.depoimentos_ilustrativos) document.getElementById('seloIlustrativo').hidden = false;
